@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tag Price Calculator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f1f5fb;--card:#fff;--tx:#17212f;--mut:#5f6c80;--bd:#d9e2ef;--ac:#1d4ed8;--acx:#fff;--ok:#15803d;--bad:#dc2626;--soft:#e6eefc;--tag:#dc2626;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1522;--card:#162033;--tx:#e8eefb;--mut:#93a3bd;--bd:#26344f;--ac:#6ea0ff;--acx:#0e1522;--ok:#4ade80;--bad:#ff7a7a;--soft:#1b2a47;--tag:#ff6b6b}}
+:root[data-theme="dark"]{--bg:#0e1522;--card:#162033;--tx:#e8eefb;--mut:#93a3bd;--bd:#26344f;--ac:#6ea0ff;--acx:#0e1522;--ok:#4ade80;--bad:#ff7a7a;--soft:#1b2a47;--tag:#ff6b6b}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:520px;margin:0 auto;padding:16px 12px 40px}
+h1{font-size:20px;margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--ac);color:var(--acx)}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:10px}
+input{width:100%;margin-top:4px;padding:12px;font-size:17px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;gap:6px;margin:4px 0 10px}
+.seg button,.chips button{flex:1;padding:11px 4px;font-size:16px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);cursor:pointer}
+.seg button.on,.chips button.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:700}
+.chips{display:flex;gap:6px;margin:4px 0 4px}
+.hero{background:var(--soft);border-radius:14px;padding:16px;text-align:center;margin-bottom:12px}
+.hero small{color:var(--mut);display:block}.hero .p{font-size:44px;font-weight:800;color:var(--tag);line-height:1.1;margin:4px 0}
+.hero .sub{display:flex;justify-content:space-around;margin-top:10px;font-size:14px}
+.hero .sub b{display:block;font-size:17px}
+.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--bd);font-size:15px}
+.row:last-child{border:0}.row.k{font-weight:700}
+.neg{color:var(--bad)}.pos{color:var(--ok)}
+.btn{width:100%;padding:14px;font-size:16px;font-weight:700;border:0;border-radius:12px;background:var(--ac);color:var(--acx);cursor:pointer;margin-bottom:8px}
+.btn.o{background:transparent;color:var(--ac);border:2px solid var(--ac)}
+.it{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--bd)}
+.it:last-child{border:0}.it div{flex:1;min-width:0}.it .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .m{font-size:13px;color:var(--mut)}.it .t{font-weight:800;color:var(--tag);font-size:18px}
+.it button{border:0;background:none;color:var(--bad);font-size:20px;padding:6px}
+.n2{font-size:13px;color:var(--mut)}
+details{margin-top:6px}summary{cursor:pointer;color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>🏷️ MRP Tag Price Calculator</h1>
+
+<div class="c">
+<label>Item name / design no.<input id="nm" type="text" placeholder="e.g. Kurti D-204"></label>
+<label>Purchase price (₹)<input id="pc" type="number" inputmode="decimal" value="1000"></label>
+<div class="two">
+<label>Transport (₹)<input id="tr" type="number" inputmode="decimal" value="30"></label>
+<label>Packaging (₹)<input id="pk" type="number" inputmode="decimal" value="15"></label>
+<label>Label / tag (₹)<input id="lb" type="number" inputmode="decimal" value="8"></label>
+<label>Shop expenses (₹)<input id="se" type="number" inputmode="decimal" value="60"></label>
+</div>
+<div class="n2" id="cost"></div>
+</div>
+
+<div class="c">
+<label style="margin:0">How much profit do you want?</label>
+<div class="seg"><button id="mp" class="on">In %</button><button id="mr">In RS ₹</button></div>
+<input id="mg" type="number" inputmode="decimal" value="40" aria-label="Profit">
+<label style="margin:12px 0 0">Customer discount (%, 0 to 70)</label>
+<input id="ds" type="number" inputmode="decimal" min="0" max="70" step="any" value="20" aria-label="Discount percent">
+<div class="chips" id="ch" style="margin-top:8px"></div>
+</div>
+
+<div class="hero">
+<small>Print this price on the tag</small>
+<div class="p" id="tag">₹0</div>
+<small id="dsc"></small>
+<div class="sub"><div>Customer pays<b id="pay"></b></div><div>Your profit<b id="pr"></b></div></div>
+</div>
+
+<div class="c" id="all"></div>
+
+<button class="btn" id="save">💾 Save item</button>
+<button class="btn o" id="pdf1">⬇ PDF of this item</button>
+
+<div class="c" style="margin-top:14px">
+<div style="font-weight:700;margin-bottom:6px">Saved items <span class="n2" id="cnt"></span></div>
+<div id="list"><div class="n2">No items saved yet.</div></div>
+<button class="btn" id="pdfA" style="margin-top:12px">⬇ PDF of full list</button>
+<button class="btn o" id="clr" style="display:none;color:var(--bad);border-color:var(--bad)">🗑 Clear all items</button>
+<div class="n2" id="db"></div>
+</div>
+<div class="n2" id="msg"></div>
+</div>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var inr=function(n){return "₹"+Math.round(n).toLocaleString("en-IN")};
+var R=function(n){return "Rs. "+Math.round(n).toLocaleString("en-IN")};
+var val=function(i){var v=parseFloat($(i).value);return isFinite(v)&&v>0?v:0};
+var st={unit:"p",disc:20,rnd:0,mode:"protect",pa:0,pd:"down"},D=[0,10,20,25,30],cur=null,items=[],col=null,dbOK=false;
+function rnd(x,m){return m?Math.ceil(x/m-1e-9)*m:x}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function row(d,sell,cost){
+ var tag=rnd(d&&st.mode==="protect"?sell/(1-d/100):sell,st.rnd),pay=tag*(1-d/100),raw=pay;if(d&&st.pa){pay=st.pd==="up"?Math.ceil(pay/st.pa-1e-9)*st.pa:Math.floor(pay/st.pa+1e-9)*st.pa;pay=Math.min(pay,tag)}
+ return {d:d,tag:tag,pay:pay,raw:raw,pr:pay-cost};
+}
+function calc(){
+ var cost=val("pc")+val("tr")+val("pk")+val("lb")+val("se"),g=val("mg");
+ var profit=st.unit==="p"?cost*g/100:g,sell=cost+profit,r=row(st.disc,sell,cost);
+ cur={name:$("nm").value.trim()||"Item",buy:val("pc"),cost:cost,profit:profit,sell:sell,unit:st.unit,mg:g,mode:st.mode,rows:(D.indexOf(st.disc)<0?D.concat([st.disc]):D).slice().sort(function(a,b){return a-b}).map(function(d){return row(d,sell,cost)}),sel:r};
+ $("cost").textContent="Total cost: "+inr(cost)+"  •  Selling price: "+inr(sell);
+ $("tag").textContent=inr(r.tag);
+ $("dsc").textContent=st.disc?st.disc+"% discount applied":"No discount";
+ $("pay").textContent=inr(r.pay)+(Math.abs(r.raw-r.pay)>0.5?" (exact "+inr(r.raw)+")":"");
+ var p=$("pr");p.textContent=inr(r.pr);p.className=r.pr<0?"neg":"pos";
+ var h='<div style="font-weight:700;margin-bottom:4px">All discounts at a glance</div>';
+ cur.rows.forEach(function(x){h+='<div class="row'+(x.d===st.disc?' k':'')+'"><span>'+(x.d?x.d+"% off":"No discount")+' → tag <b style="color:var(--tag)">'+inr(x.tag)+'</b></span><span class="'+(x.pr<0?"neg":"pos")+'">profit '+inr(x.pr)+'</span></div>'});
+ $("all").innerHTML=h;
+}
+function chips(){$("ch").innerHTML=D.map(function(d){return '<button data-d="'+d+'" class="'+(d===st.disc?"on":"")+'">'+(d?d+"%":"0")+'</button>'}).join("")}
+$("ch").addEventListener("click",function(e){var d=e.target.getAttribute("data-d");if(d===null)return;st.disc=+d;$("ds").value=d;chips();calc()});
+$("ds").addEventListener("input",function(){var v=parseFloat($("ds").value);if(!isFinite(v)||v<0)v=0;if(v>70){v=70;$("ds").value=70}st.disc=v;chips();calc()});
+function seg(sel,key,attr,conv){document.querySelectorAll(sel).forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll(sel).forEach(function(x){x.classList.remove("on")});b.classList.add("on");st[key]=conv(b.getAttribute(attr));calc()})})}
+function unit(u){st.unit=u;$("mp").classList.toggle("on",u==="p");$("mr").classList.toggle("on",u==="r");$("mg").value=u==="p"?40:300;calc()}
+$("mp").onclick=function(){unit("p")};$("mr").onclick=function(){unit("r")};
+["nm","pc","tr","pk","lb","se","mg"].forEach(function(i){$(i).addEventListener("input",calc)});
+function render(){
+ $("cnt").textContent=items.length?"("+items.length+")":"";$("clr").style.display=items.length?"block":"none";
+ $("list").innerHTML=items.length?items.map(function(x,i){return '<div class="it"><div><div class="n">'+esc(x.name)+'</div><div class="m">Cost '+inr(x.cost)+' • '+(x.d?x.d+"% off":"no disc")+' • profit <b style="color:var(--ok)">'+inr(x.pr)+'</b></div></div><span class="t">'+inr(x.tag)+'</span><button data-i="'+i+'" aria-label="Delete">✕</button></div>'}).join(""):'<div class="n2">No items saved yet.</div>';
+}
+$("list").addEventListener("click",async function(e){
+ var i=e.target.getAttribute("data-i");if(i===null)return;var x=items[+i];items.splice(+i,1);render();
+ try{if(col&&x.id)await col.doc(x.id).delete()}catch(_){}
+});
+$("save").onclick=async function(){
+ var x={name:cur.name,buy:cur.buy,cost:cur.cost,sell:cur.sell,d:cur.sel.d,tag:cur.sel.tag,pay:cur.sel.pay,pr:cur.sel.pr,t:Date.now()};
+ x.id="i"+x.t;items.unshift(x);render();
+ try{if(col)await col.doc(x.id).set(x)}catch(e){$("msg").textContent="Could not save to the server. The list is kept for now only."}
+};
+function save(name,doc){try{doc.save(name)}catch(e){$("msg").textContent="PDF could not be saved: "+e.message}}
+function stamp(){return new Date().toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true})}
+function slug(s){return (s||"item").replace(/[^a-z0-9]+/gi,"-").replace(/^-|-$/g,"").toLowerCase()||"item"}
+$("pdf1").onclick=function(){
+ var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),y=20,c=cur;
+ doc.setFont("helvetica","bold");doc.setFontSize(16);doc.text("Price Sheet - "+c.name,16,y);
+ doc.setFontSize(10);doc.setFont("helvetica","normal");doc.text(stamp(),194,y,{align:"right"});y+=14;
+ doc.setFontSize(11);doc.text("PRINT ON TAG",105,y,{align:"center"});y+=14;
+ doc.setFont("helvetica","bold");doc.setFontSize(34);doc.setTextColor(220,38,38);doc.text(R(c.sel.tag),105,y,{align:"center"});doc.setTextColor(0);y+=8;
+ doc.setFont("helvetica","normal");doc.setFontSize(11);doc.text((c.sel.d?c.sel.d+"% discount | ":"No discount | ")+"Customer pays "+R(c.sel.pay)+" | Profit "+R(c.sel.pr),105,y,{align:"center"});y+=14;
+ function ln(a,b,bold,k){doc.setFont("helvetica",bold?"bold":"normal");if(k)doc.setTextColor(k[0],k[1],k[2]);doc.text(a,16,y);doc.text(b,194,y,{align:"right"});doc.setTextColor(0);y+=7}
+ doc.setFontSize(11);ln("Purchase price (kharid)",R(c.buy));
+ ln("Total cost (buy + transport + packing + labels + shop)",R(c.cost));
+ ln("Profit ("+(c.unit==="p"?c.mg+"% on cost":"fixed Rs. "+c.mg)+")",R(c.profit),false,[21,128,61]);
+ ln("Selling price before discount",R(c.sell),true);
+ ln("Tag price (print)",R(c.sel.tag),true,[220,38,38]);
+ ln("Discount",c.sel.d?c.sel.d+"%":"None");
+ ln("Customer pays",R(c.sel.pay),true);
+ ln("Your profit (after discount)",R(c.sel.pr),true,[21,128,61]);y+=6;
+ doc.setFont("helvetica","bold");doc.text("All discount options",16,y);y+=2;doc.line(16,y,194,y);y+=6;
+ var cx=[16,90,140,194];["Discount","Print on tag","Customer pays","Profit"].forEach(function(h,i){doc.text(h,cx[i],y,{align:i?"right":"left"})});y+=6;doc.setFont("helvetica","normal");
+ c.rows.forEach(function(r){[r.d?r.d+"% off":"No discount",R(r.tag),R(r.pay),R(r.pr)].forEach(function(s,i){doc.setTextColor(i===1?220:i===3?21:0,i===1?38:i===3?128:0,i===1?38:i===3?61:0);doc.text(s,cx[i],y,{align:i?"right":"left"})});doc.setTextColor(0);y+=6});
+ save(slug(c.name)+"-price.pdf",doc);
+};
+$("pdfA").onclick=function(){
+ if(!items.length){$("msg").textContent="Save some items first.";return}
+ var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),y=18;
+ doc.setFont("helvetica","bold");doc.setFontSize(15);doc.text("Tag Price List",16,y);doc.setFontSize(10);doc.setFont("helvetica","normal");doc.text(stamp(),194,y,{align:"right"});y+=10;
+ var cx=[14,70,92,106,132,162,196];doc.setFontSize(9);
+ function head(){doc.setFont("helvetica","bold");["Item","Purchase","Cost","Disc","Tag price","Cust. pays","Profit"].forEach(function(h,i){doc.text(h,cx[i],y,{align:i>0?"right":"left"})});y+=2;doc.line(16,y,194,y);y+=6;doc.setFont("helvetica","normal")}
+ head();
+ items.slice().reverse().forEach(function(x){
+  if(y>280){doc.addPage();y=18;head()}
+  [x.name.slice(0,18),x.buy?R(x.buy):"-",R(x.cost),x.d?x.d+"%":"-",R(x.tag),R(x.pay),R(x.pr)].forEach(function(s,i){if(i===4)doc.setFont("helvetica","bold");doc.setTextColor(i===4?220:i===6?21:0,i===4?38:i===6?128:0,i===4?38:i===6?61:0);doc.text(s,cx[i],y,{align:i>0?"right":"left"});doc.setFont("helvetica","normal")});doc.setTextColor(0);y+=7});
+ save("tag-price-list.pdf",doc);
+};s
+var clrT=null;
+$("clr").onclick=async function(){
+ var b=$("clr");
+ if(!clrT){b.textContent="Sure? Tap again – everything will be deleted";clrT=setTimeout(function(){clrT=null;b.textContent="🗑 Clear all items"},4000);return}
+ clearTimeout(clrT);clrT=null;b.textContent="🗑 Clear all items";
+ var old=items.slice();items=[];render();
+ try{if(col)await Promise.all(old.filter(function(x){return x.id}).map(function(x){return col.doc(x.id).delete()}))}catch(e){$("msg").textContent="Some items could not be deleted from the server. Reload the page to check."}
+};
+chips();calc();render();
+(function(){
+ var K="tagItems";
+ function ld(){try{return JSON.parse(localStorage.getItem(K)||"[]")}catch(e){return []}}
+ function sv(a){try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}}
+ col={doc:function(id){return{
+  set:async function(x){var a=ld().filter(function(y){return y.id!==id});a.unshift(x);sv(a)},
+  delete:async function(){sv(ld().filter(function(y){return y.id!==id}))}}}};
+ items=ld();render();
+ $("db").textContent="✓ Items are saved in this browser.";
+})();
+</script>
+</body>
+</html>
